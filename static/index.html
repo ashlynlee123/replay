@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay · 看剧学外语</title>
+<style>
+  @font-face{font-family:'Cormorant';src:url('/assets/cormorant-subset.woff2') format('woff2');font-weight:600;font-display:swap;}
+  @font-face{font-family:'WenKai';src:url('/assets/wenkai-subset.woff2') format('woff2');font-display:swap;}
+  :root{
+    --paper:#f7f5f0; --card:#fffefa; --ink:rgba(38,36,32,.90);
+    --sub:rgba(38,36,32,.56); --line:rgba(38,36,32,.08);
+    --brand:#5f7355; --brand-soft:rgba(95,115,85,.10);
+    --shadow:0 4px 20px -2px rgba(63,82,55,.12);
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+       font-size:16px;line-height:1.75;}
+  .wrap{max-width:600px;margin:0 auto;padding:24px;}
+  h1{font-family:'Cormorant',Georgia,serif;font-size:38px;line-height:1.1;font-weight:600;
+     margin:0;letter-spacing:.01em;}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px;}
+  .sub{font-family:'WenKai',"Microsoft YaHei",serif;font-size:17px;color:var(--sub);
+       line-height:1.5;margin-top:2px;}
+  /* 首页插画 */
+  .hero{position:relative;margin:8px 0 22px;}
+  .hero-main{width:100%;display:block;}
+  .hero-side{position:absolute;top:4px;right:-6px;width:46%;pointer-events:none;}
+  /* 在看信息条 */
+  .show{display:flex;align-items:center;gap:14px;background:var(--card);
+        border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);
+        margin-bottom:8px;}
+  .show-icon{width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid var(--line);background:var(--brand-soft);}
+  .show-txt{flex:1;display:flex;flex-direction:column;line-height:1.5;}
+  .show-txt b{font-weight:500;font-size:16px;}
+  .show-txt span{font-size:13px;color:var(--sub);}
+  .show-tag{font-size:12px;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:2px 12px;}
+  /* 片状片单 */
+  .shelf-head{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 10px;}
+  .shelf-label{font-size:13px;color:var(--sub);letter-spacing:1px;}
+  .add-btn{background:none;border:none;color:var(--brand);font:inherit;font-size:13px;cursor:pointer;padding:4px 0;}
+  .shelf{overflow:hidden;position:relative;margin:0 -24px;padding:2px 24px 8px;}
+  .track{display:flex;gap:14px;width:max-content;animation:roll 34s linear infinite;}
+  .shelf:hover .track{animation-play-state:paused;}
+  @keyframes roll{to{transform:translateX(-50%);}}
+  .work{flex:0 0 148px;height:196px;cursor:pointer;background:var(--card);
+        border:1px solid var(--line);border-radius:12px;padding:16px 10px;text-align:center;}
+  .work .cover{width:76px;height:110px;object-fit:cover;display:block;
+       margin:0 auto 12px;border-radius:4px;border:1px solid var(--line);}
+  .wordcover{width:76px;height:110px;margin:0 auto 12px;border-radius:4px;
+       border:1px solid var(--line);background:var(--brand-soft);color:var(--brand);
+       display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1.35;
+       padding:6px;text-align:center;word-break:break-all;overflow:hidden;}
+  .work.sel{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft);}
+  .work b{display:block;font-size:13px;font-weight:500;line-height:1.4;
+       word-break:break-all;overflow-wrap:anywhere;}
+  .work span{font-size:12px;color:var(--sub);}
+  .shelf-note{font-size:12px;color:var(--sub);margin-top:8px;}
+  .form-grid{display:grid;grid-template-columns:88px 1fr;gap:16px 12px;align-items:center;}
+  .form-grid label{font-size:13px;color:var(--sub);}
+  .file-label{display:inline-block;font-size:13px;color:var(--brand);cursor:pointer;}
+  .sheet-in{max-width:600px;margin:0 auto;}
+  .sheet-actions{display:flex;gap:24px;align-items:center;margin-top:24px;flex-wrap:wrap;}
+  .msg{font-size:13px;color:var(--sub);}
+  .fine{font-size:12px;color:var(--sub);line-height:1.6;margin-top:20px;}
+  .tmdb-note{font-size:11px;color:var(--sub);line-height:1.6;margin-top:16px;opacity:.8;}
+  .text-btn{background:none;border:none;color:var(--brand);font-size:16px;font-weight:500;
+            padding:4px 0;cursor:pointer;}
+  .text-btn:active{opacity:.7;}
+  .icon-btn{background:none;border:none;color:var(--brand);padding:4px;cursor:pointer;
+            display:flex;align-items:center;justify-content:center;}
+  .icon-btn:active{opacity:.7;}
+  .badge{position:absolute;top:2px;right:0;min-width:16px;height:16px;padding:0 4px;
+         border-radius:999px;background:var(--brand);color:var(--paper);font-size:11px;
+         line-height:16px;text-align:center;}
+  .icon-wrap{position:relative;display:inline-flex;}
+  .overlay{position:fixed;inset:0;background:rgba(38,36,32,.35);display:none;z-index:20;}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-height:86vh;overflow-y:auto;display:none;
+         background:var(--paper);border-radius:20px 20px 0 0;padding:24px;z-index:21;
+         box-shadow:0 -8px 30px -6px rgba(63,82,55,.18);}
+  .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+  .sheet-title{font-size:20px;font-weight:500;}
+  .sum-group{margin-bottom:24px;}
+  .sum-tag{font-size:16px;font-weight:500;color:var(--brand);
+           display:flex;justify-content:space-between;align-items:baseline;}
+  .sum-count{font-size:13px;color:var(--sub);font-weight:400;}
+  .sum-item{border-bottom:1px solid var(--line);padding:10px 0;}
+  .sum-item:last-child{border-bottom:none;}
+  .sum-part{font-size:15px;cursor:pointer;}
+  .sum-part:active{color:var(--brand);}
+  .chevron{color:var(--brand);font-size:13px;}
+  .sum-explain{font-size:13px;color:var(--sub);margin-top:2px;}
+  .sum-eg{font-size:13px;color:var(--sub);margin-top:4px;}
+  .ledger-bar{margin:8px 0 18px;padding-bottom:12px;border-bottom:1px solid var(--line);}
+  .ledger-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+  .ledger-tab{background:none;border:1px solid var(--line);border-radius:999px;padding:4px 14px;
+              font-size:13px;color:var(--sub);cursor:pointer;}
+  .ledger-tab.on{background:var(--brand);border-color:var(--brand);color:var(--paper);}
+  .ledger-ep{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .ledger-ep:empty{display:none;}
+  .entry.archived{opacity:.6;}
+  .entry.flash{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft);transition:all .3s;}
+  .empty{color:var(--sub);text-align:center;font-size:13px;padding:24px 0;}
+  .banner{background:var(--brand-soft);color:var(--ink);border-radius:12px;padding:12px 16px;
+          margin-bottom:24px;font-size:13px;display:none;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+        padding:24px;box-shadow:var(--shadow);margin-bottom:24px;}
+  .primary{display:inline-flex;align-items:center;justify-content:center;
+           min-height:44px;padding:0 30px;border-radius:999px;
+           background:var(--brand);color:var(--paper);font-size:15px;font-weight:500;
+           border:none;cursor:pointer;box-shadow:var(--shadow);}
+  .primary:active{transform:scale(.97);}
+  .file-btn input{display:none;}
+  .hint{font-size:13px;line-height:1.5;color:var(--sub);margin-top:16px;}
+  #status{font-size:13px;line-height:1.5;color:var(--sub);margin-top:12px;min-height:20px;}
+  #status.err{color:#b4553c;}
+  input[type=text],input[type=password],select{font:inherit;width:100%;height:52px;
+       padding:0 16px;border:1px solid rgba(38,36,32,.15);border-radius:12px;
+       background:#fff;color:var(--ink);outline:none;}
+  input:focus,select:focus{border-color:var(--brand);}
+  .set-grid{display:grid;grid-template-columns:96px 1fr;gap:16px 12px;align-items:center;margin-top:24px;}
+  .set-grid label{font-size:13px;color:var(--sub);}
+  .set-actions{display:flex;gap:24px;align-items:center;margin-top:24px;}
+  #setMsg{font-size:13px;color:var(--sub);}
+  .region{margin-top:24px;padding-top:24px;border-top:1px solid var(--line);}
+  #previewWrap{position:relative;display:none;margin-top:16px;user-select:none;touch-action:none;}
+  #previewImg{width:100%;display:block;border-radius:12px;border:1px solid var(--line);}
+  #selBox{position:absolute;border:2px solid var(--brand);background:var(--brand-soft);
+          display:none;pointer-events:none;border-radius:4px;}
+  .entry{background:var(--card);border:1px solid var(--line);border-radius:16px;
+         padding:24px;box-shadow:var(--shadow);margin-bottom:24px;}
+  .entry .meta{font-size:13px;color:var(--sub);display:flex;justify-content:space-between;
+               gap:12px;margin-bottom:8px;}
+  .kr{font-size:18px;font-weight:500;line-height:1.4;margin:0 0 8px;word-break:keep-all;}
+  .zh{margin-bottom:12px;}
+  .label{font-size:13px;color:var(--sub);display:block;margin:16px 0 0;}
+  .pt{margin:8px 0 0;}
+  .pt code{font-family:Consolas,"Malgun Gothic",monospace;background:var(--brand-soft);
+           color:var(--brand);padding:1px 6px;border-radius:4px;font-size:13px;}
+  .words{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .word{background:var(--brand-soft);border-radius:999px;padding:2px 12px;font-size:13px;}
+  .word b{color:var(--brand);font-weight:500;}
+  .entry img{max-width:100%;border-radius:12px;margin-top:16px;border:1px solid var(--line);display:block;}
+  .follow{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);}
+  .follow-head{font-size:13px;color:var(--sub);display:flex;justify-content:space-between;align-items:center;}
+  .follow-btn{background:none;border:none;color:var(--brand);font-size:13px;cursor:pointer;padding:2px 0;}
+  .follow-list{margin-top:10px;}
+  .follow-q{background:var(--brand-soft);border-radius:12px 12px 12px 3px;padding:9px 13px;
+            font-size:14px;margin-top:8px;line-height:1.5;}
+  .follow-a{border-left:2px solid var(--brand);padding:4px 0 4px 12px;margin-top:8px;
+            font-size:14px;line-height:1.65;white-space:pre-wrap;}
+  .follow-box{display:none;gap:8px;margin-top:10px;}
+  .follow-box input[type=text]{flex:1;height:44px;font-size:14px;}
+  .follow-box button{white-space:nowrap;}
+  .empty{color:var(--sub);text-align:center;font-size:13px;padding:24px 0;}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);
+        border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite;
+        vertical-align:-2px;margin-right:8px;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Replay</h1>
+      <div class="sub">看剧学外语</div>
+    </div>
+    <div style="display:flex;gap:20px;align-items:center;">
+      <span class="icon-wrap">
+        <button class="icon-btn" onclick="openSummary()" title="语法梳理" aria-label="语法梳理">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H9a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H5.5A1.5 1.5 0 0 1 4 15.5z"/>
+            <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H15a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h3.5a1.5 1.5 0 0 0 1.5-1.5z"/>
+          </svg>
+        </button>
+        <span class="badge" id="sumBadge" style="display:none;">0</span>
+      </span>
+      <button class="text-btn" onclick="toggleSettings()">设置</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <img class="hero-main" src="/assets/hero-main.png" alt="黑白物品线描插画">
+    <img class="hero-side" src="/assets/hero-side.png" alt="坐在沙发上听音乐、伸手点唱片机的女人">
+  </div>
+
+  <div class="show">
+    <img class="show-icon" id="curIcon" src="" alt="当前作品">
+    <div class="show-txt"><b id="curName">继承者们</b><span id="curMeta">韩语 · 电视剧 · 示例作品</span></div>
+    <span class="show-tag">在看</span>
+  </div>
+
+  <div class="shelf-head">
+    <span class="shelf-label">我的片单 · 自动滚动，鼠标移上去会停</span>
+    <button class="add-btn" onclick="openAdd()">＋ 添加作品</button>
+  </div>
+  <div class="shelf"><div class="track" id="track"></div></div>
+  <div class="shelf-note" id="shelfNote"></div>
+
+  <div class="banner" id="banner">还没填 API Key，点右上角「设置」填好火山方舟的 Key 就能用了。</div>
+
+  <div class="card">
+    <label class="file-btn primary">选截图分析<input type="file" id="file" accept="image/*"></label>
+    <div class="hint" id="mainHint">按 <b>Shift+F9</b> 后立刻截图、上传、分析、写台账，全程不用你截图。</div>
+    <div id="status"></div>
+    <div class="region" style="margin-top:20px;padding-top:18px;">
+      <div style="font-weight:500;display:flex;align-items:center;gap:8px;">
+        <span>没有字幕？用录音</span>
+        <span style="font-size:11px;color:var(--sub);font-weight:400;">日韩语可听</span>
+      </div>
+      <div class="hint" style="margin-top:4px;">把那句台词录下来（手机录音或电脑录音都行），拖进来 → 自动听成文字 → 同样拆语气、词尾、敬体。图片里没有声音，所以要听台词得用录音。</div>
+      <label class="file-btn" style="display:inline-block;margin-top:12px;padding:8px 18px;border:1px solid var(--brand);border-radius:999px;color:var(--brand);font-size:14px;cursor:pointer;">选一段录音
+        <input type="file" id="audioFile" accept="audio/*">
+      </label>
+      <div id="audioStatus" class="msg" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div class="card" id="settings" style="display:none;">
+    <div style="font-size:18px;font-weight:500;">设置</div>
+    <div class="set-grid">
+      <label>学的语言</label>
+      <select id="language"></select>
+      <label>重点</label>
+      <input type="text" id="focus" placeholder="只在“自定义”语言时填，例如：只讲敬语">
+      <label>剧名</label>
+      <input type="text" id="showName" placeholder="继承者们">
+      <label>集数</label>
+      <input type="text" id="episode" placeholder="第1集">
+      <label>API Key</label>
+      <input type="password" id="apiKey" placeholder="留空就不改" autocomplete="off">
+      <label>模型 ID</label>
+      <input type="text" id="model" placeholder="doubao-seed-2-2-turbo-261215">
+      <label>接口地址</label>
+      <input type="text" id="baseUrl" placeholder="https://ark.cn-beijing.volces.com/api/v3">
+    </div>
+    <div class="set-actions">
+      <button class="primary" onclick="saveCfg()">保存</button>
+      <button class="text-btn" onclick="testConn()">测试连接</button>
+      <span id="setMsg"></span>
+    </div>
+    <div style="margin-top:16px;">
+      <label style="font-size:13px;color:var(--sub);display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="autoFocus" style="width:auto;height:auto;">
+        截图前自动把百度网盘跳到最前面、移开鼠标（挡字幕的控制栏会消失）
+      </label>
+    </div>
+    <div class="set-grid" style="margin-top:12px;">
+      <label>截图延时</label>
+      <input type="text" id="captureDelay" placeholder="0" inputmode="numeric">
+    </div>
+    <div class="hint" style="margin-top:4px;">按键后等几秒再截，留时间把画面切到字幕那句。设 0 就是立刻截。</div>
+    <div class="set-grid" style="margin-top:12px;">
+      <label>收下字幕键</label>
+      <input type="text" id="hotkeyRegion" placeholder="Shift+F9">
+      <label>截整屏键</label>
+      <input type="text" id="hotkeyFull" placeholder="Shift+F8">
+    </div>
+    <div class="hint" style="margin-top:4px;">别人电脑上 F9 若被占用，就在这里改成别的组合，比如 Ctrl+F9、Alt+F6。保存后立即生效。</div>
+    <div class="region">
+      <div style="font-weight:500;">字幕区域（可选）</div>
+      <div class="hint" style="margin-top:4px;">截一张，在图上拖个框框住字幕位置；设了之后 F9 只截这一块。</div>
+      <div style="margin-top:12px;">
+        <button class="text-btn" onclick="capturePreview()">截一张看看</button>
+        <span class="hint" id="regionInfo" style="margin-left:16px;"></span>
+      </div>
+      <div id="previewWrap">
+        <img id="previewImg" alt="">
+        <div id="selBox"></div>
+      </div>
+      <div class="set-actions" style="margin-top:12px;">
+        <button class="text-btn" id="saveRegionBtn" style="display:none;" onclick="saveRegion()">保存为字幕区域</button>
+        <button class="text-btn" id="clearRegionBtn" style="display:none;" onclick="clearRegion()">清掉区域</button>
+      </div>
+    </div>
+    <div class="region">
+      <div style="font-weight:500;">海报自动补全（可选）</div>
+      <div class="hint" style="margin-top:4px;">填自己的 TMDB Key，添加作品时能用中文剧名自动找海报。只存图片链接、不打包图片；不填就用名字封面。</div>
+      <div class="set-grid" style="margin-top:12px;">
+        <label>TMDB Key</label>
+        <input type="password" id="tmdbKey" placeholder="只存本机浏览器" autocomplete="off">
+      </div>
+      <div class="set-actions" style="margin-top:12px;">
+        <button class="text-btn" onclick="testTmdb()">测试并补全海报</button>
+        <span id="tmdbMsg" class="msg"></span>
+      </div>
+      <div class="tmdb-note">本产品使用 TMDB API，但未获其认可或认证。海报版权归各片方，仅作个人学习展示。</div>
+    </div>
+  </div>
+
+  <div class="ledger-bar" id="ledgerBar" style="display:none;">
+    <div class="ledger-tabs" id="ledgerTabs"></div>
+    <div class="ledger-ep" id="ledgerEp"></div>
+  </div>
+  <div id="entries"></div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeAllSheets()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-title">语法梳理</div>
+      <div class="sub" id="sumMeta"></div>
+    </div>
+    <button class="text-btn" onclick="closeSummary()">关闭</button>
+  </div>
+  <div id="sumBody"></div>
+</div>
+<div class="sheet" id="addSheet">
+  <div class="sheet-in">
+    <div class="sheet-head"><span class="sheet-title" style="font-size:20px;font-weight:500;">添加作品</span><button class="text-btn" onclick="closeAllSheets()">关闭</button></div>
+    <div class="form-grid">
+      <label for="fName">作品名</label><input type="text" id="fName" placeholder="比如 请回答1988">
+      <label for="fLang">语言</label><select id="fLang">
+        <option>韩语</option><option>日语</option><option>自定义</option>
+      </select>
+      <label>海报</label><div class="file-btn"><label class="file-label" for="fFile">选一张图片（不选就自动生成名字封面）</label>
+        <input type="file" id="fFile" accept="image/*"><div id="fileName" class="msg"></div></div>
+    </div>
+    <div class="sheet-actions"><button class="primary" onclick="addWork()">添加</button><span class="msg" id="addMsg"></span></div>
+  </div>
+</div>
+
+<script>
+let STATE = {}, ENTRIES = [], LAST_COUNT = -1;
+const $ = id => document.getElementById(id);
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ---------- 片单 / 添加作品 / TMDB ---------- */
+// 开源版不打包任何片方海报。示例作品先用名字封面；填了 TMDB Key 会自动补真海报。
+const WORK_BASE = [
+  {name:'继承者们', lang:'韩语', meta:'韩语 · 电视剧 · 示例作品', cover:'', icon:''},
+  {name:'地狱占星师', lang:'日语', meta:'日语 · 日剧 · 示例作品', cover:'', icon:''}
+];
+let WORKS = [], CUR = 0;
+function loadWorks(){
+  let extra = [];
+  try { extra = JSON.parse(localStorage.getItem('kanju_extra') || '[]'); } catch(e){ extra = []; }
+  const names = {}; WORK_BASE.forEach(w => names[w.name] = 1);
+  extra = extra.filter(w => w && w.name && !names[w.name]);
+  WORKS = WORK_BASE.concat(extra);
+}
+function renderWorks(){
+  const html = [], loop = WORKS.concat(WORKS);
+  loop.forEach((w, i) => {
+    const idx = i % WORKS.length;
+    const cover = w.cover ? '<img class="cover" src="' + esc(w.cover) + '" alt="' + esc(w.name) + '">'
+                          : '<div class="wordcover" title="' + esc(w.name) + '">' + esc(w.name) + '</div>';
+    html.push('<div class="work' + (idx === CUR ? ' sel' : '') + '" data-i="' + idx + '">' + cover +
+              '<b>' + esc(w.name) + '</b><span>' + esc(w.lang) + '</span></div>');
+  });
+  $('track').innerHTML = html.join('');
+  document.querySelectorAll('.work').forEach(c => { c.onclick = () => setCur(+c.dataset.i); });
+  $('shelfNote').textContent = '共 ' + WORKS.length + ' 部 · 点卡片设为「在看」';
+}
+function letterIcon(name){
+  const cv = document.createElement('canvas'); cv.width = 120; cv.height = 120;
+  const x = cv.getContext('2d'); x.fillStyle = '#eef1ea'; x.fillRect(0,0,120,120);
+  x.fillStyle = '#5f7355'; x.font = '28px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(name.slice(0,2), 60, 60); return cv.toDataURL();
+}
+function setCur(i){
+  CUR = i;
+  document.querySelectorAll('.work').forEach(c => c.classList.toggle('sel', +c.dataset.i === i));
+  $('curIcon').src = WORKS[i].icon || WORKS[i].cover || letterIcon(WORKS[i].name);
+  $('curName').textContent = WORKS[i].name;
+  $('curMeta').textContent = WORKS[i].meta;
+}
+function closeAllSheets(){
+  $('overlay').style.display = 'none'; $('sheet').style.display = 'none'; $('addSheet').style.display = 'none';
+}
+function openAdd(){ $('overlay').style.display = 'block'; $('addSheet').style.display = 'block'; }
+function saveExtra(){ try { localStorage.setItem('kanju_extra', JSON.stringify(WORKS.slice(WORK_BASE.length))); } catch(e){} }
+function square(dataUrl, cb){
+  const img = new Image();
+  img.onload = () => {
+    const s = Math.min(img.width, img.height);
+    const cv = document.createElement('canvas'); cv.width = 240; cv.height = 240;
+    cv.getContext('2d').drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 240, 240);
+    cb(cv.toDataURL('image/jpeg', .85));
+  };
+  img.src = dataUrl;
+}
+function addWork(){
+  const name = $('fName').value.trim(), lang = $('fLang').value, msg = $('addMsg');
+  if (!name){ msg.textContent = '先填作品名'; return; }
+  const f = $('fFile').files[0];
+  function finish(cover, icon){
+    WORKS.push({name:name, lang:lang, meta:lang + ' · 刚添加 · 还没收句子', cover:cover, icon:icon || cover});
+    saveExtra(); renderWorks(); setCur(WORKS.length-1); closeAllSheets();
+    $('fName').value = ''; $('fFile').value = ''; $('fileName').textContent = ''; msg.textContent = '';
+  }
+  if (f){ const r = new FileReader(); r.onload = () => square(r.result, icon => finish(r.result, icon)); r.readAsDataURL(f); }
+  else { finish('', ''); }
+}
+async function testTmdb(){
+  const k = $('tmdbKey').value.trim(), msg = $('tmdbMsg');
+  if (!k){ msg.textContent = '先填 key'; return; }
+  localStorage.setItem('kanju_tmdb', k); msg.textContent = '正在验证…';
+  try {
+    const r = await fetch('https://api.themoviedb.org/3/configuration?api_key=' + encodeURIComponent(k));
+    if (!r.ok) throw new Error('key 无效或网络不通（' + r.status + '）');
+    let filled = 0;
+    for (let i = 0; i < WORKS.length; i++){
+      if (WORKS[i].cover) continue;
+      const u = 'https://api.themoviedb.org/3/search/multi?api_key=' + encodeURIComponent(k) +
+                '&language=zh-CN&query=' + encodeURIComponent(WORKS[i].name);
+      const d = await (await fetch(u)).json();
+      let p = null;
+      (d.results || []).some(x => { if (x.poster_path){ p = x.poster_path; return true; } return false; });
+      if (p){ WORKS[i].cover = 'https://image.tmdb.org/t/p/w342' + p; WORKS[i].icon = WORKS[i].cover; filled++; }
+    }
+    saveExtra(); renderWorks(); setCur(CUR);
+    msg.textContent = '连上了，补了 ' + filled + ' 张海报';
+  } catch(e){ msg.textContent = '没连上：' + e.message; }
+}
+
+async function api(path, body){
+  const r = await fetch(path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {});
+  const t = await r.text(); let j;
+  try { j = JSON.parse(t); } catch(e){ throw new Error(t.slice(0,200)); }
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+function toggleSettings(){
+  const s = $('settings');
+  const opening = s.style.display === 'none';
+  s.style.display = opening ? 'block' : 'none';
+  if (opening) setTimeout(() => s.scrollIntoView({behavior:'smooth', block:'start'}), 60);
+}
+
+let SUM_DATA = null;
+function readSet(){
+  try { return new Set(JSON.parse(localStorage.getItem('kanju_read') || '[]')); }
+  catch(e){ return new Set(); }
+}
+function saveRead(set){ localStorage.setItem('kanju_read', JSON.stringify([...set])); }
+
+async function openSummary(){
+  $('addSheet').style.display = 'none';
+  $('overlay').style.display = 'block'; $('sheet').style.display = 'block';
+  try {
+    const s = await api('/api/summary');
+    SUM_DATA = s;
+    // 打开就算读过，角标清零
+    const read = readSet();
+    (s.groups || []).forEach(g => g.items.forEach(it => read.add(it.time + '|' + it.part)));
+    saveRead(read); updateBadge();
+
+    $('sumMeta').textContent = s.total_entries + ' 条台词 · ' + s.total_points + ' 个语法点 · ' + s.groups.length + ' 类';
+    if (!s.groups.length){ $('sumBody').innerHTML = '<div class="empty">还没有语法点。按 ' + esc(STATE.hotkey_region || 'Shift+F9') + ' 收下几句，再点这个图标。</div>'; return; }
+    $('sumBody').innerHTML = s.groups.map((g, gi) => {
+      const seen = new Set();
+      let items = '';
+      let idx = 0;
+      g.items.forEach(it => {
+        if (seen.has(it.part)) return; seen.add(it.part);
+        idx++;
+        items += '<div class="sum-item"><div class="sum-part" onclick="gotoEntry(\'' + esc(it.entry_id || '') + '\')">' +
+                 '<span class="chevron">↗</span> ' + esc(it.part) + '</div>' +
+                 '<div class="sum-explain">' + esc(it.explain) + '</div>' +
+                 '<div class="sum-eg">例：' + esc(it.original) + '　· 点词条看完整讲解</div>' +
+                 '</div>';
+      });
+      return '<div class="sum-group"><div class="sum-tag"><span>' + esc(g.tag) + '</span>' +
+             '<span class="sum-count">' + g.items.length + ' 次</span></div>' + items + '</div>';
+    }).join('');
+  } catch(e){ $('sumBody').innerHTML = '<div class="empty">读取失败：' + esc(e.message) + '</div>'; }
+}
+function gotoEntry(entryId){
+  closeSummary();
+  if (!entryId) return;
+  const el = document.getElementById('entry-' + entryId);
+  if (!el) return;
+  el.scrollIntoView({behavior:'smooth', block:'center'});
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 2200);
+}
+function closeSummary(){ $('overlay').style.display = 'none'; $('sheet').style.display = 'none'; }
+
+async function loadState(){
+  STATE = await api('/api/state');
+  $('banner').style.display = STATE.configured ? 'none' : 'block';
+  if ($('language').options.length === 0){
+    (STATE.languages || []).forEach(lang => {
+      const o = document.createElement('option'); o.value = lang; o.textContent = lang; $('language').appendChild(o);
+    });
+  }
+  if (document.activeElement !== $('language')) $('language').value = STATE.language || '韩语';
+  if (document.activeElement !== $('focus')) $('focus').value = STATE.custom_focus || '';
+  if (document.activeElement !== $('autoFocus')) $('autoFocus').checked = STATE.auto_focus !== false;
+  if (document.activeElement !== $('captureDelay')) $('captureDelay').value = STATE.capture_delay != null ? STATE.capture_delay : 0;
+  if (document.activeElement !== $('hotkeyRegion')) $('hotkeyRegion').value = STATE.hotkey_region || 'Shift+F9';
+  if (document.activeElement !== $('hotkeyFull')) $('hotkeyFull').value = STATE.hotkey_full || 'Shift+F8';
+  const dly = STATE.capture_delay != null ? STATE.capture_delay : 0;
+  $('mainHint').innerHTML = '按 <b>' + esc(STATE.hotkey_region || 'Shift+F9') + '</b> 后' +
+    (dly > 0 ? '等 ' + dly + ' 秒再截' : '立刻截图') + '，自动上传、分析、写台账，全程不用你截图。';
+  if (document.activeElement !== $('model')) $('model').value = STATE.model || '';
+  if (document.activeElement !== $('baseUrl')) $('baseUrl').value = STATE.base_url || '';
+  if (document.activeElement !== $('showName')) $('showName').value = STATE.show_name || '';
+  if (document.activeElement !== $('episode')) $('episode').value = STATE.episode || '';
+  $('regionInfo').textContent = STATE.region ? ('当前：' + STATE.region.join(', ')) : '当前：整屏';
+  $('clearRegionBtn').style.display = STATE.region ? 'inline-block' : 'none';
+  if (STATE.last) setStatus((STATE.last.ok ? '' : '上次出错：') + STATE.last.msg, !STATE.last.ok);
+  if (STATE.count !== LAST_COUNT){ LAST_COUNT = STATE.count; loadEntries(); updateBadge(); }
+}
+
+function setStatus(text, err, loading){
+  const el = $('status'); el.className = err ? 'err' : '';
+  el.innerHTML = (loading ? '<span class="spin"></span>' : '') + esc(text);
+}
+
+let LEDGER_VIEW = 'active', LEDGER_EP = '';
+function renderLedgerBar(){
+  if (!ENTRIES.length){ $('ledgerBar').style.display = 'none'; return; }
+  $('ledgerBar').style.display = 'block';
+  const active = ENTRIES.filter(e => !e.archived).length;
+  const archived = ENTRIES.length - active;
+  const tabs = [['active', '未归档 ' + active], ['archived', '已归档 ' + archived], ['all', '全部 ' + ENTRIES.length]];
+  $('ledgerTabs').innerHTML = tabs.map(([k, label]) =>
+    '<button class="ledger-tab' + (LEDGER_VIEW === k ? ' on' : '') + '" onclick="setLedgerView(\'' + k + '\')">' + label + '</button>').join('');
+  const eps = [...new Set(ENTRIES.map(e => e.episode).filter(Boolean))];
+  $('ledgerEp').innerHTML = eps.length ? '<button class="ledger-tab' + (!LEDGER_EP ? ' on' : '') + '" onclick="setLedgerEp(\'\')">全部集数</button>' +
+    eps.map(ep => '<button class="ledger-tab' + (LEDGER_EP === ep ? ' on' : '') + '" onclick="setLedgerEp(\'' + esc(ep).replace(/'/g, '') + '\')">' + esc(ep) + '</button>').join('') : '';
+}
+function setLedgerView(v){ LEDGER_VIEW = v; renderLedgerBar(); renderEntries(); }
+function setLedgerEp(ep){ LEDGER_EP = ep; renderLedgerBar(); renderEntries(); }
+async function entryAction(btn, action){
+  const el = btn.closest('.entry');
+  const id = el.id.replace('entry-', '');
+  if (action === 'delete' && !confirm('确定删除这条台词和它的截图？删了不能恢复。')) return;
+  btn.disabled = true;
+  try {
+    await api('/api/entry', {id:id, action:action});
+    await loadEntries();
+  } catch(e){ alert(e.message); btn.disabled = false; }
+}
+function renderEntries(){
+  const box = $('entries');
+  renderLedgerBar();
+  if (!ENTRIES.length){ box.innerHTML = '<div class="empty">还没有记录。按 ' + esc(STATE.hotkey_region || 'Shift+F9') + ' 收下第一句。</div>'; return; }
+  let list = ENTRIES.filter(e => LEDGER_VIEW === 'all' || (LEDGER_VIEW === 'archived' ? e.archived : !e.archived));
+  if (LEDGER_EP) list = list.filter(e => e.episode === LEDGER_EP);
+  if (!list.length){ box.innerHTML = '<div class="empty">这个筛选下没有台词。</div>'; return; }
+  box.innerHTML = list.map(e => {
+    const original = e.original || e.korean || '';
+    let h = '<div class="entry' + (e.archived ? ' archived' : '') + '" id="entry-' + esc(e.id || '') + '"><div class="meta"><span>' + esc(e.show) + ' ' + esc(e.episode) + (e.language ? ' · ' + esc(e.language) : '') + (e.archived ? ' · 已归档' : '') + '</span><span>' + esc(e.time) + '</span></div>';
+    h += '<div class="kr">' + esc(original) + '</div>';
+    if (e.chinese) h += '<div class="zh">' + esc(e.chinese) + '</div>';
+    if (e.speaker) h += '<div><span class="label" style="display:inline;margin:0 8px 0 0;">谁对谁说</span>' + esc(e.speaker) + '</div>';
+    if (e.tone) h += '<span class="label">为什么用这个语气</span><div>' + esc(e.tone) + '</div>';
+    if (e.points && e.points.length){
+      h += '<span class="label">语法词尾</span>';
+      e.points.forEach(p => { h += '<div class="pt"><code>' + esc(p.part) + '</code> ' + esc(p.explain) + '</div>'; });
+    }
+    if (e.words && e.words.length){
+      h += '<span class="label">生词</span><div class="words">';
+      e.words.forEach(w => { h += '<span class="word"><b>' + esc(w.word) + '</b> ' + esc(w.meaning) + '</span>'; });
+      h += '</div>';
+    }
+    if (e.sound && e.sound.length){
+      h += '<span class="label">音变提示</span>';
+      e.sound.forEach(s => { h += '<div class="pt"><code>' + esc(s.part) + '</code> → ' + esc(s.roman) + '　' + esc(s.why) + '</div>'; });
+    }
+    if (e.raw) h += '<span class="label">原文</span><div>' + esc(e.raw) + '</div>';
+    if (e.image) h += '<img loading="lazy" src="/api/images/' + encodeURIComponent(e.image) + '" alt="截图">';
+    // 追问区
+    const fs = (e.followups || []).map(f =>
+      '<div class="follow-q">' + esc(f.q) + '</div><div class="follow-a">' + esc(f.a) + '</div>').join('');
+    h += '<div class="follow" data-id="' + esc(e.id || '') + '">'
+       + '<div class="follow-head"><span>还有疑问？</span><button class="follow-btn" onclick="openFollow(this)">＋ 追问这一句</button></div>'
+       + '<div class="follow-list">' + fs + '</div>'
+       + '<div class="follow-box"><input type="text" class="fq" placeholder="比如：换成对长辈怎么说？" maxlength="500">'
+       + '<button class="primary" onclick="sendFollow(this)">问</button></div>'
+       + '</div>';
+    h += '<div class="entry-ops">'
+       + '<button onclick="entryAction(this,\'' + (e.archived ? 'unarchive' : 'archive') + '\')">' + (e.archived ? '取消归档' : '归档') + '</button>'
+       + '<button onclick="entryAction(this,\'delete\')">删除</button>'
+       + '</div>';
+    h += '</div>';
+    return h;
+  }).join('');
+}
+
+function openFollow(btn){
+  const box = btn.closest('.follow').querySelector('.follow-box');
+  box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
+  if (box.style.display === 'flex') box.querySelector('input').focus();
+}
+async function sendFollow(btn){
+  const follow = btn.closest('.follow');
+  const id = follow.dataset.id;
+  const input = follow.querySelector('.fq');
+  const q = input.value.trim();
+  if (!q) return;
+  const list = follow.querySelector('.follow-list');
+  btn.disabled = true; btn.textContent = '问…';
+  const qEl = document.createElement('div'); qEl.className = 'follow-q'; qEl.textContent = q;
+  list.appendChild(qEl);
+  try {
+    const r = await api('/api/followup', {id:id, question:q});
+    const aEl = document.createElement('div'); aEl.className = 'follow-a'; aEl.textContent = r.a;
+    list.appendChild(aEl);
+    input.value = '';
+  } catch(e){
+    qEl.remove();
+    alert(e.message);
+  }
+  btn.disabled = false; btn.textContent = '问';
+}
+async function loadEntries(){ ENTRIES = await api('/api/entries'); renderEntries(); }
+
+async function updateBadge(){
+  try {
+    const s = await api('/api/summary');
+    const read = readSet();
+    let unread = 0;
+    (s.groups || []).forEach(g => g.items.forEach(it => {
+      if (!read.has(it.time + '|' + it.part)) unread++;
+    }));
+    const b = $('sumBadge');
+    if (unread > 0){ b.textContent = unread; b.style.display = 'block'; }
+    else b.style.display = 'none';
+  } catch(e){}
+}
+
+async function saveCfg(){
+  const body = {language:$('language').value, custom_focus:$('focus').value.trim(),
+                show_name:$('showName').value.trim(), episode:$('episode').value.trim(),
+                model:$('model').value.trim(), base_url:$('baseUrl').value.trim(),
+                auto_focus:$('autoFocus').checked, capture_delay:$('captureDelay').value.trim(),
+                hotkey_region:$('hotkeyRegion').value.trim(), hotkey_full:$('hotkeyFull').value.trim()};
+  if ($('apiKey').value.trim()) body.api_key = $('apiKey').value.trim();
+  try { await api('/api/config', body); $('apiKey').value = ''; $('setMsg').textContent = '已保存'; await loadState(); }
+  catch(e){ $('setMsg').textContent = '没保存上：' + e.message; }
+}
+
+async function testConn(){
+  $('setMsg').textContent = '测试中…';
+  try { const j = await api('/api/test', {}); $('setMsg').textContent = j.ok ? '连上了' : j.error; }
+  catch(e){ $('setMsg').textContent = e.message; }
+}
+
+$('file').addEventListener('change', ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = async () => {
+    setStatus('讲解中…', false, true);
+    try { const rec = await api('/api/analyze', {dataURL:fr.result});
+          setStatus('记好了：' + (rec.original || rec.korean || '').slice(0,40));
+          await loadState(); window.scrollTo({top:0, behavior:'smooth'}); }
+    catch(e){ setStatus('失败：' + e.message, true); }
+    ev.target.value = '';
+  };
+  fr.readAsDataURL(f);
+});
+
+$('audioFile').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const st = $('audioStatus');
+  if (f.size > 20 * 1024 * 1024){ st.textContent = '音频太大了（超过 20MB），截短一点再传。'; ev.target.value = ''; return; }
+  st.textContent = '正在听这句话…';
+  const fr = new FileReader();
+  fr.onload = async () => {
+    try {
+      const rec = await api('/api/analyze-audio', {dataURL: fr.result});
+      st.textContent = '记好了：' + (rec.original || '').slice(0,40);
+      await loadState(); window.scrollTo({top:0, behavior:'smooth'});
+    } catch(e){ st.textContent = '失败：' + e.message; }
+    ev.target.value = '';
+  };
+  fr.onerror = () => { st.textContent = '读音频失败'; ev.target.value = ''; };
+  fr.readAsDataURL(f);
+});
+
+let BASE_W = 0, BASE_H = 0, dragging = false, sel = null;
+
+async function capturePreview(){
+  try { const j = await api('/api/capture', {});
+    BASE_W = j.w; BASE_H = j.h; $('previewImg').src = j.dataURL;
+    $('previewWrap').style.display = 'block'; $('selBox').style.display = 'none';
+    sel = null; $('saveRegionBtn').style.display = 'none';
+  } catch(e){ $('regionInfo').textContent = '截图失败：' + e.message; }
+}
+
+function imgPos(ev){ const r = $('previewImg').getBoundingClientRect(); return {x:ev.clientX-r.left, y:ev.clientY-r.top}; }
+
+$('previewWrap').addEventListener('pointerdown', ev => {
+  const p = imgPos(ev); dragging = true; sel = {x:p.x, y:p.y, ex:p.x, ey:p.y};
+  $('selBox').style.display = 'block'; drawSel(); $('previewWrap').setPointerCapture(ev.pointerId);
+});
+$('previewWrap').addEventListener('pointermove', ev => {
+  if (!dragging) return; const p = imgPos(ev); sel.ex = p.x; sel.ey = p.y; drawSel();
+});
+$('previewWrap').addEventListener('pointerup', () => {
+  if (!dragging) return; dragging = false;
+  const x = Math.min(sel.x, sel.ex), y = Math.min(sel.y, sel.ey);
+  const w = Math.abs(sel.ex - sel.x), h = Math.abs(sel.ey - sel.y);
+  if (w < 8 || h < 8){ $('selBox').style.display = 'none'; $('saveRegionBtn').style.display = 'none'; return; }
+  sel = {x:x, y:y, ex:x+w, ey:y+h}; drawSel();
+  $('saveRegionBtn').style.display = 'inline-block'; $('regionInfo').textContent = '选好了';
+});
+
+function drawSel(){
+  const x = Math.min(sel.x, sel.ex), y = Math.min(sel.y, sel.ey);
+  const w = Math.abs(sel.ex - sel.x), h = Math.abs(sel.ey - sel.y);
+  const b = $('selBox');
+  b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.width = w + 'px'; b.style.height = h + 'px';
+}
+
+async function saveRegion(){
+  if (!sel) return;
+  const r = $('previewImg').getBoundingClientRect();
+  const sx = BASE_W / r.width, sy = BASE_H / r.height;
+  const x = Math.min(sel.x, sel.ex), y = Math.min(sel.y, sel.ey);
+  const region = [Math.round(x*sx), Math.round(y*sy),
+                  Math.round(Math.abs(sel.ex-sel.x)*sx), Math.round(Math.abs(sel.ey-sel.y)*sy)];
+  try { await api('/api/config', {region}); await loadState();
+        $('previewWrap').style.display = 'none'; $('saveRegionBtn').style.display = 'none';
+  } catch(e){ $('regionInfo').textContent = '没保存上：' + e.message; }
+}
+
+async function clearRegion(){ try { await api('/api/config', {region:null}); await loadState(); } catch(e){ alert(e.message); } }
+
+loadWorks();
+renderWorks();
+setCur(0);
+$('tmdbKey').value = localStorage.getItem('kanju_tmdb') || '';
+$('fFile').onchange = () => { $('fileName').textContent = $('fFile').files[0] ? $('fFile').files[0].name : ''; };
+loadState().catch(e => setStatus('连不上服务，看看黑窗口是不是关了：' + e.message, true));
+setInterval(() => loadState().catch(()=>{}), 2500);
+</script>
+</body>
+</html>

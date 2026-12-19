@@ -1,0 +1,22 @@
+# 本地配置
+config.json
+
+# 运行时生成的数据
+台账/
+*.md.bak
+
+# 运行环境与缓存
+.venv/
+__pycache__/
+*.pyc
+
+# 日志与临时文件
+server.log
+*.log
+验收截图*.png
+poster_page.html
+插画候选/
+
+# 系统文件
+.DS_Store
+Thumbs.db

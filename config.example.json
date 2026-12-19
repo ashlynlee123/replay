@@ -1,0 +1,15 @@
+{
+  "api_key": "",
+  "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+  "model": "doubao-seed-2-2-turbo-261215",
+  "region": null,
+  "auto_focus": false,
+  "capture_delay": 0,
+  "hotkey_region": "Shift+F9",
+  "hotkey_full": "Shift+F8",
+  "show_name": "",
+  "episode": "",
+  "language": "韩语",
+  "custom_focus": "",
+  "port": 8770
+}

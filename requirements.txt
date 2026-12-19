@@ -1,0 +1,5 @@
+# Replay 的依赖
+# 安装：pip install -r requirements.txt
+Pillow>=10.0.0
+# macOS 全局热键需要；Windows 用系统自带热键，装了也不影响
+pynput>=1.7.6; sys_platform == "darwin"
